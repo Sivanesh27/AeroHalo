@@ -89,6 +89,9 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/health' || pathname === '/healthz') {
     return json(res, 200, { ok: true, service: 'aerohalo', uptimeS: Math.round((Date.now() - started) / 1000), ...hub.stats(), assistant: assistant.mode });
   }
+  if (pathname === '/api/assistant/status') {
+    return json(res, 200, assistant.info());
+  }
   if (pathname === '/api/config') {
     return json(res, 200, {
       demo: config.demoDevice ? { id: config.demoId, key: config.demoKey } : null,
@@ -99,7 +102,8 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/assistant' && req.method === 'POST') {
     try {
       const body = JSON.parse(await readBody(req) || '{}');
-      const out = await assistant.ask(body);
+      const clientId = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();
+      const out = await assistant.ask({ question: body.question, history: body.history, telemetry: body.telemetry, clientId });
       return json(res, 200, out);
     } catch (e) {
       return json(res, 400, { error: e.message });

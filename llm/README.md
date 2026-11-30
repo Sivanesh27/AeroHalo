@@ -17,12 +17,33 @@ npm start                         # open http://localhost:8080 -> Assistant tab 
 
 Manual alternative: `llama-server -m llm/LLM.gguf --port 8081 -c 4096`.
 
-## Using it from the hosted site (Render)
+## Using an LLM from the hosted site (Render)
 
-The hosted server automatically uses the **trained AeroHalo intent model** (`npm run train`, see `training/assistant/REPORT.md`), so the assistant always works. To use the real LLM from the hosted site, choose one of these:
+The hosted server always has the **trained AeroHalo intent model** (`training/assistant/REPORT.md`). To add free-form LLM answers, the easiest option is the **Mistral API free tier**. In Render → aerohalo-server → Environment:
 
-1. **Your PC as the LLM host.** Run the model as above, expose port 8081 with a tunnel (e.g. `cloudflared tunnel --url http://localhost:8081`), and set `LLM_API_URL=https://<tunnel>/v1` in the Render dashboard. It only works while your PC is on.
-2. **Any OpenAI-compatible provider** that serves Mistral-7B-Instruct. Set `LLM_API_URL`, `LLM_API_KEY` and `LLM_MODEL` in Render.
+| Key | Value |
+|---|---|
+| `LLM_API_URL` | `https://api.mistral.ai/v1` |
+| `LLM_API_KEY` | your key from console.mistral.ai (only ever paste it here, never commit it) |
+| `LLM_MODEL` | `mistral-small-latest` (already set by render.yaml; check Mistral's docs for current model names) |
+
+### Built-in rate limiting (`server/src/assistant/rate-limiter.js`)
+
+The free tier allows about 1 request per second, so the server protects it:
+
+| Protection | Default | Setting |
+|---|---|---|
+| Global queue: calls are released at most N per second, with a 10 % safety margin | 1 / s | `LLM_RPS` |
+| A user never waits longer than this; beyond it the trained model answers instantly | 6 s | `LLM_MAX_WAIT_MS`, `LLM_MAX_QUEUE` |
+| Provider still says 429: pause for its `Retry-After`, retry once | – | – |
+| Greetings, thanks, off-topic and live-status questions never use the LLM | – | – |
+| Identical questions answered from a 6-hour cache | 300 entries | – |
+| Per-user limit (by IP) | 10 / minute | `LLM_PER_USER_PER_MIN` |
+| Daily cap | 1000 calls | `LLM_DAILY_LIMIT` |
+
+Live counters: `GET /api/assistant/status`. Tested against a mock provider that enforces 1 request/s (`tests/llm-rate-limit.test.mjs`): 6 simultaneous users are all served by the LLM, a burst of 15 falls back gracefully, and no 429 errors occur.
+
+Other options: your own PC running `LLM.gguf` behind a tunnel (`cloudflared tunnel --url http://localhost:8081`), or any OpenAI-compatible provider.
 
 ## How the prompt is built
 

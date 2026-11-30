@@ -8,7 +8,7 @@
     "postinstall": "cd server && npm install",
     "start": "node server/src/index.js",
     "dev": "node --watch server/src/index.js",
-    "test": "node tests/controller-scenarios.test.mjs && node tests/assistant-model.test.mjs && node tests/relay-e2e.test.mjs",
+    "test": "node tests/controller-scenarios.test.mjs && node tests/assistant-model.test.mjs && node tests/llm-rate-limit.test.mjs && node tests/relay-e2e.test.mjs",
     "virtual-device": "node server/src/tools/virtual-device.js",
     "llm": "powershell -ExecutionPolicy Bypass -File llm/start-llm-server.ps1",
     "train": "node training/train-assistant.mjs"

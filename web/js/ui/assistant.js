@@ -29,7 +29,7 @@ export class Assistant {
     try {
       const r = await fetch(serverUrl() + '/api/config', { signal: AbortSignal.timeout(8000) });
       const j = await r.json();
-      badge.textContent = j.assistant === 'llm' ? 'Mistral-7B LLM' : `Trained model · ${Math.round((j.model?.testAccuracy || 0) * 100)} % test accuracy`;
+      badge.textContent = j.assistant === 'llm' ? 'Mistral LLM + trained model' : `Trained model · ${Math.round((j.model?.testAccuracy || 0) * 100)} % test accuracy`;
       badge.className = 'badge ' + (j.assistant === 'llm' ? 'llm' : '');
     } catch { badge.textContent = 'Trained model (offline)'; }
   }
@@ -58,7 +58,8 @@ export class Assistant {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       answer = j.answer;
-      src = j.source === 'llm' ? 'answered by the Mistral-7B LLM' : `trained model · topic "${j.intent}" · ${Math.round(j.confidence * 100)} % confident`;
+      src = j.source === 'llm' ? `answered by the Mistral LLM${j.cached ? ' (cached)' : ''}`
+        : `trained model · topic "${j.intent}" · ${Math.round(j.confidence * 100)} % confident${j.fallback ? ` · ${j.fallback}, so answered instantly` : ''}`;
     } catch {
       const r = answerQuestion(q, telemetry);   // same trained model, running in this browser
       answer = r.answer; src = `trained model in your browser (server unreachable) · topic "${r.intent}"`;
