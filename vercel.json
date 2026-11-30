@@ -1,21 +1,11 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo \"static site: no install needed\"",
-  "buildCommand": "echo \"static site: no build needed\"",
+  "installCommand": "echo skip-install",
+  "buildCommand": "echo static-site",
   "outputDirectory": "web",
-  "cleanUrls": true,
   "headers": [
-    {
-      "source": "/(.*)\.(js|css|svg)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }]
-    },
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Permissions-Policy", "value": "bluetooth=(self)" }
-      ]
-    }
+    { "source": "/js/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] },
+    { "source": "/css/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] },
+    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }] }
   ]
 }
