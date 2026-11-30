@@ -18,7 +18,7 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || '*',
 
   // LLM: any OpenAI-compatible endpoint, e.g. Mistral API or llama.cpp `llama-server -m llm/LLM.gguf`
-  llmUrl: (process.env.LLM_API_URL || '').trim().replace(/\/+$/, ''),
+  llmUrl: (process.env.LLM_API_URL || '').trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, ''),
   llmKey: (process.env.LLM_API_KEY || '').trim(),
   llmModel: process.env.LLM_MODEL
     || (/api\.mistral\.ai/.test(process.env.LLM_API_URL || '') ? 'mistral-small-latest' : 'mistral-7b-instruct-v0.2'),

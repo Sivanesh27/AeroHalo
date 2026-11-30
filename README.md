@@ -1,5 +1,7 @@
 # AeroHalo – Intelligent Bladeless Ceiling Airflow System
 
+**Live app:** https://aerohalo-server.onrender.com · health: https://aerohalo-server.onrender.com/api/health
+
 **TECHgium 10th Edition · PID TG0900717 · Sri Ramakrishna Engineering College, Coimbatore**
 
 A ceiling air mover with **no reachable moving parts**. A shrouded centrifugal impeller pushes air out of a 4 mm annular slit split into **6 steerable zones**. The jet hugs the ceiling (Coanda effect), entrains room air and circulates the whole room. An ESP32 with **5 sensors** controls speed and zones, and shuts the fan down on blocked intake, imbalance, loose mounting, overheating, stall or sensor loss.

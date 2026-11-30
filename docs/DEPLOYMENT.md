@@ -28,7 +28,7 @@ git push -u origin main
 
 1. https://dashboard.render.com → **New → Blueprint** → pick the repo. Render reads `render.yaml` and creates **aerohalo-server** (free plan).
    *Manual alternative:* New → Web Service, Runtime Node, Build `cd server && npm install --omit=dev`, Start `node server/src/index.js`, Health check path `/api/health`.
-2. Wait for the deploy, then open `https://aerohalo-server.onrender.com` (your name may differ). The full app should load.
+2. Wait for the deploy, then open https://aerohalo-server.onrender.com. The full app should load.
 3. Check `https://<render-url>/api/health` → `{"ok":true,…}`.
 4. Put this URL in:
    - `firmware/aerohalo_esp32/config.h` → `DEFAULT_SERVER_URL` (or type it in the fan's setup portal), and

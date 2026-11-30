@@ -29,6 +29,7 @@ export class Assistant {
     this.budget = new DailyBudget(cfg.llmDailyLimit);
     this.cache = new TtlCache({ max: 300, ttlMs: 6 * 3600 * 1000 });
     this.stats = { llm: 0, cached: 0, local: 0, fallbacks: {} };
+    this.lastError = null;   // shown on /api/assistant/status to diagnose key/model problems (never contains the key)
   }
 
   get mode() { return this.cfg.llmUrl ? 'llm' : 'trained-model'; }
@@ -37,7 +38,10 @@ export class Assistant {
   info() {
     return {
       mode: this.mode,
-      ...(this.cfg.llmUrl ? { llmModel: this.cfg.llmModel, queue: this.queue.info(), budget: this.budget.info(), cacheSize: this.cache.size } : {}),
+      ...(this.cfg.llmUrl ? {
+        llmHost: this.cfg.llmUrl.replace(/^https?:\/\//, '').split('/')[0], llmModel: this.cfg.llmModel, keySet: !!this.cfg.llmKey,
+        queue: this.queue.info(), budget: this.budget.info(), cacheSize: this.cache.size, lastError: this.lastError,
+      } : {}),
       stats: this.stats,
     };
   }
@@ -105,6 +109,7 @@ export class Assistant {
     } catch (e) {
       const reason = e instanceof QueueBusyError ? 'LLM busy' : e instanceof RateLimitedError ? 'LLM rate-limited' : 'LLM error';
       this.log(`[assistant] ${reason}: ${e.message} -> trained model`);
+      this.lastError = { reason, message: String(e.message).slice(0, 300), at: new Date().toISOString() };
       return this.local(question, telemetry, reason);
     }
   }
@@ -125,7 +130,12 @@ export class Assistant {
         this.queue.pause(retryMs);
         throw new RateLimitedError(retryMs);
       }
-      if (!res.ok) throw new Error(`LLM HTTP ${res.status}`);
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+        const hint = res.status === 401 ? ' (API key wrong or not active yet)' : res.status === 404 ? ' (check LLM_API_URL)'
+          : res.status === 400 || res.status === 422 ? ' (check LLM_MODEL name)' : '';
+        throw new Error(`LLM HTTP ${res.status}${hint}: ${detail}`);
+      }
       const j = await res.json();
       return (j.choices?.[0]?.message?.content || '').trim();
     } finally { clearTimeout(timer); }

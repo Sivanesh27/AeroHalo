@@ -18,7 +18,7 @@
 #endif
 
 // Default cloud relay (can be changed in the Wi-Fi setup portal).
-// Use your Render URL, e.g. "https://aerohalo-server.onrender.com"
+// The team's Render deployment (changeable in the fan's Wi-Fi setup portal)
 #define DEFAULT_SERVER_URL "https://aerohalo-server.onrender.com"
 
 #define ENABLE_BLE        1
