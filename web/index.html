@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AeroHalo – Bladeless Ceiling Airflow</title>
+  <meta name="description" content="AeroHalo: intelligent bladeless ceiling airflow system. Live 3D simulation, dashboard and hardware control." />
+  <meta name="theme-color" content="#0a0f1d" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="app-config.js"></script>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/favicon.svg" alt="" />
+      <div>
+        <div class="brand-name">AeroHalo</div>
+        <div class="brand-sub">Intelligent Bladeless Ceiling Airflow · TECHgium TG0900717</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab" data-view="story">How it works</button>
+      <button class="tab" data-view="room">Live room</button>
+      <button class="tab" data-view="dashboard">Dashboard</button>
+      <button class="tab" data-view="compare">Compare</button>
+      <button class="tab" data-view="testbench">Test bench</button>
+      <button class="tab" data-view="assistant">Assistant</button>
+      <button class="tab" data-view="build">Build hardware</button>
+    </nav>
+    <button class="conn-pill" id="connPill" title="Choose simulation or real hardware">
+      <span class="dot" id="connDot"></span><span id="connText">Connecting…</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ============ STORY ============ -->
+    <section class="view" id="view-story">
+      <div class="split">
+        <div id="slot-story"></div>
+        <aside class="story-panel">
+          <div class="card story-card">
+            <div class="story-step-no" id="storyNo"></div>
+            <h2 class="story-title" id="storyTitle"></h2>
+            <div class="story-text" id="storyText"></div>
+            <div class="story-facts" id="storyFacts"></div>
+            <div class="story-why" id="storyWhy"></div>
+            <div class="story-try" id="storyTry"></div>
+          </div>
+          <div class="card story-nav">
+            <button class="btn" id="storyPrev">◀ Back</button>
+            <div class="story-dots" id="storyDots"></div>
+            <button class="btn" id="storyPlay" title="Auto-play the tour">▶ Play</button>
+            <button class="btn primary" id="storyNext">Next ▶</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ LIVE ROOM ============ -->
+    <section class="view" id="view-room">
+      <div class="split">
+        <div id="slot-room"></div>
+        <aside class="grid">
+          <div class="card">
+            <h3>Fan controls <span class="badge" id="roomSrc"></span></h3>
+            <div class="sub">Same controls as the Dashboard tab. Drag the people in the room to see zone steering react.</div>
+            <div id="roomControls"></div>
+          </div>
+          <div class="card">
+            <h3>What you are seeing</h3>
+            <div class="muted" style="font-size:.86rem">
+              <p><b style="color:var(--accent)">Moving dots</b> are air. Colour = speed (blue slow → red fast). Air leaves the ring slit, runs along the ceiling, falls down the walls, crosses the floor and comes back up the middle.</p>
+              <p><b style="color:var(--gold)">Floor/plane colours</b> show air speed at the chosen height. ASHRAE 55 says <b>0.2–0.8 m/s</b> feels cooling (green–yellow).</p>
+              <p>People (●) are found by the radar. In <b>avoid</b> mode the zone above them is throttled (draft-free); in <b>focus</b> mode it is aimed at them.</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Room comfort right now</h3>
+            <div id="roomComfort" class="tiles"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" id="view-dashboard">
+      <div class="grid">
+        <div class="status-banner" id="statusBanner">
+          <div class="led-orb" id="ledOrb" title="LED ring colour"></div>
+          <div style="min-width:0">
+            <div class="status-title" id="statusTitle">—</div>
+            <div class="status-desc" id="statusDesc">Waiting for data…</div>
+          </div>
+          <div class="spacer"></div>
+          <span class="badge" id="dashSrc"></span>
+        </div>
+        <div class="dash-grid">
+          <div class="grid">
+            <div class="card"><h3>Controls</h3><div id="dashControls"></div></div>
+            <div class="card">
+              <h3>Airflow zones</h3>
+              <div class="sub">Click a zone to set its vane by hand. + angle aims air down, − angle closes the slit (slower, draft-free).</div>
+              <div id="zoneWidget"></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="tiles" id="tiles"></div>
+            <div class="card">
+              <h3>Live signals <span class="muted" style="font-weight:400;font-size:.8rem">last 2 minutes</span></h3>
+              <div class="charts" id="charts"></div>
+            </div>
+            <div class="card">
+              <h3>Safety status</h3>
+              <div class="fault-list" id="faultList"></div>
+              <div class="tiles" id="sensorTiles" style="margin-top:10px"></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="card" id="simLab">
+              <h3>Simulation lab <span class="badge sim">sim only</span></h3>
+              <div class="sub">Break the fan on purpose and watch the protection react. Hidden when real hardware is connected.</div>
+              <div id="simLabBody"></div>
+            </div>
+            <div class="card">
+              <h3>Event log <span class="spacer"></span><button class="chip" id="logClear">Clear</button></h3>
+              <div class="log" id="eventLog"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMPARE ============ -->
+    <section class="view" id="view-compare">
+      <div class="grid">
+        <div class="card">
+          <h3>AeroHalo vs a 1200 mm 5-star BLDC ceiling fan</h3>
+          <div class="sub">Same 3 × 3 × 2.7 m room, same 25-point grid as the test plan. Values from the simulation model (pre-build estimates). Use the Test bench tab for measured data.</div>
+          <div class="row" id="cmpControls"></div>
+        </div>
+        <div class="cmp-grid">
+          <div class="card"><h3>AeroHalo <span class="muted" id="cmpAhLbl" style="font-weight:400"></span></h3><div class="heat-wrap"><canvas id="heatAh" width="420" height="420"></canvas></div></div>
+          <div class="card"><h3>Conventional fan <span class="muted" id="cmpRefLbl" style="font-weight:400"></span></h3><div class="heat-wrap"><canvas id="heatRef" width="420" height="420"></canvas></div></div>
+        </div>
+        <div class="cmp-grid">
+          <div class="card"><h3>Numbers</h3><table class="data" id="cmpTable"></table></div>
+          <div class="card">
+            <h3>Power vs slit exit velocity</h3>
+            <div class="sub">P = 0.5·ρ·K·A·V³/η, K = 3, η = 0.33 (deck slide 11). Dot = live device.</div>
+            <canvas id="powerChart" width="640" height="340" style="width:100%;height:auto"></canvas>
+          </div>
+        </div>
+        <div class="card"><h3>Beyond airflow</h3><table class="data" id="cmpQual"></table><div class="verdict" id="cmpVerdict" style="margin-top:12px"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ TEST BENCH ============ -->
+    <section class="view" id="view-testbench">
+      <div class="grid">
+        <div class="card">
+          <h3>Test bench – record real measurements</h3>
+          <div class="sub">Enter the thermal-anemometer readings (60 s average) for the 25 grid points, for both fans, then the other instruments. Pass/fail is computed against the deck targets. Data is saved in this browser; export it for the test report.</div>
+          <div class="row no-print" id="tbToolbar"></div>
+        </div>
+        <div class="cmp-grid" id="tbGrids"></div>
+        <div class="cmp-grid">
+          <div class="card"><h3>Other measurements</h3><div id="tbOther"></div></div>
+          <div class="card"><h3>Results vs targets</h3><table class="data" id="tbResults"></table><div class="verdict" id="tbVerdict" style="margin-top:12px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ASSISTANT ============ -->
+    <section class="view" id="view-assistant">
+      <div class="split">
+        <div class="card chat">
+          <h3>AeroHalo assistant <span class="badge" id="aiMode">…</span></h3>
+          <div class="sub">Ask anything: how it works, why the fan just slowed down, how to wire the hardware. It can see the live fan data.</div>
+          <div class="chat-log" id="chatLog"></div>
+          <div class="suggest" id="chatSuggest"></div>
+          <form class="chat-input" id="chatForm">
+            <input type="text" id="chatInput" placeholder="Ask about AeroHalo…" autocomplete="off" />
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+        <aside class="grid">
+          <div class="card">
+            <h3>How the assistant works</h3>
+            <div class="muted" style="font-size:.86rem">
+              <p>A small <b>intent model trained on AeroHalo questions</b> (<code>npm run train</code>) works out what you are asking, from about 30 topics, then answers from the project facts and the <b>live fan data</b>. It is only ~180 KB, so it runs on the free server and even offline in this browser. Accuracy on unseen questions is in <code>training/assistant/REPORT.md</code>.</p>
+              <p>When the team runs the local Mistral-7B LLM (<code>llm/LLM.gguf</code>) and sets <code>LLM_API_URL</code>, the server answers with it instead.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ BUILD ============ -->
+    <section class="view" id="view-build">
+      <div class="grid">
+        <div class="card">
+          <h3>From simulation to hardware</h3>
+          <p class="muted">The ESP32 firmware in <code>firmware/aerohalo_esp32</code> runs the <b>same control and safety logic</b> as this simulator and speaks the <b>same messages</b>. When your prototype is built: flash the firmware, join it to Wi-Fi from its setup hotspot, then press the connection button (top right) and pick <b>Cloud</b>, <b>Bluetooth</b> or <b>Local Wi-Fi</b>. Nothing else in this app changes. Full guide: <code>docs/HARDWARE_BUILD_GUIDE.md</code>.</p>
+        </div>
+        <div class="build-grid">
+          <div class="card">
+            <h3>1 · Bill of materials (≈ Rs 20,000)</h3>
+            <table class="data">
+              <tr><th>Part</th><th>Use</th><th class="num">Rs</th></tr>
+              <tr><td>PETG/ASA printed shells, halo plate, plenum</td><td>Aero body</td><td class="num">6,000</td></tr>
+              <tr><td>Printed backward-curved impeller Ø230, 11 blades</td><td>Air mover</td><td class="num">1,200</td></tr>
+              <tr><td>24 V BLDC outrunner, 80–100 W</td><td>Drive</td><td class="num">2,200</td></tr>
+              <tr><td>BLDC driver w/ PWM in + FG tacho out (e.g. ZS-X11H)</td><td>Drive</td><td class="num">1,200</td></tr>
+              <tr><td>24 V 5 A enclosed PSU (earthed)</td><td>Power</td><td class="num">1,100</td></tr>
+              <tr><td>6 × MG90S metal-gear servos + 5 V 3 A buck</td><td>Zone vanes</td><td class="num">1,320</td></tr>
+              <tr><td>ESP32-DevKitC (WROOM-32)</td><td>Brain, Wi-Fi, BLE</td><td class="num">650</td></tr>
+              <tr><td>SHT31, INA219, MPU6050, 10k NTC, HLK-LD2450</td><td>5 sensors</td><td class="num">1,790</td></tr>
+              <tr><td>3 A fuse, 100 °C thermal cut-off, MOSFET kill switch</td><td>Protection</td><td class="num">450</td></tr>
+              <tr><td>Pre-filter + 9.4 mm grille mesh</td><td>Intake</td><td class="num">400</td></tr>
+              <tr><td>Steel bracket, M8 anchor, steel safety cable</td><td>Mount</td><td class="num">1,300</td></tr>
+              <tr><td>WS2812 24-LED ring, wiring, connectors</td><td>UI, wiring</td><td class="num">700</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <h3>2 · ESP32 pin map</h3>
+            <table class="data">
+              <tr><th>Signal</th><th>ESP32 pin</th><th>Goes to</th></tr>
+              <tr><td>I²C SDA / SCL</td><td class="mono">21 / 22</td><td>SHT31 (0x44), INA219 (0x40), MPU6050 (0x68)</td></tr>
+              <tr><td>Motor PWM (20 kHz)</td><td class="mono">25</td><td>Driver speed input</td></tr>
+              <tr><td>Motor tacho (FG)</td><td class="mono">35</td><td>Driver FG out (10k pull-up to 3V3)</td></tr>
+              <tr><td>Motor enable / brake</td><td class="mono">27</td><td>Driver EN/STOP</td></tr>
+              <tr><td>Power kill (MOSFET gate)</td><td class="mono">26</td><td>Cuts 24 V to driver</td></tr>
+              <tr><td>Vane servos Z1…Z6</td><td class="mono">13 18 19 23 32 33</td><td>Servo signal wires</td></tr>
+              <tr><td>NTC (motor temp)</td><td class="mono">34</td><td>10k NTC + 10k divider</td></tr>
+              <tr><td>LD2450 radar UART</td><td class="mono">16 (RX) / 17 (TX)</td><td>Radar TX / RX, 256000 baud</td></tr>
+              <tr><td>LED ring data</td><td class="mono">4</td><td>WS2812 DIN via 330 Ω</td></tr>
+              <tr><td>Buzzer</td><td class="mono">15</td><td>Active buzzer (optional)</td></tr>
+              <tr><td>Setup button</td><td class="mono">0 (BOOT)</td><td>Hold 5 s = Wi-Fi setup</td></tr>
+            </table>
+          </div>
+          <div class="card wiring">
+            <h3>3 · Power and wiring</h3>
+            <svg viewBox="0 0 520 300" font-family="Inter, sans-serif" font-size="11">
+              <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#93a3c2"/></marker></defs>
+              <g fill="#17223d" stroke="#3b82f6" stroke-width="1.5">
+                <rect x="10" y="20" width="100" height="50" rx="8"/><rect x="150" y="20" width="110" height="50" rx="8"/>
+                <rect x="300" y="20" width="100" height="50" rx="8"/><rect x="420" y="20" width="90" height="50" rx="8"/>
+                <rect x="150" y="120" width="110" height="60" rx="8" stroke="#22d3ee"/><rect x="300" y="120" width="100" height="50" rx="8"/>
+                <rect x="10" y="120" width="100" height="50" rx="8"/><rect x="10" y="220" width="160" height="60" rx="8"/>
+                <rect x="200" y="220" width="140" height="60" rx="8"/><rect x="370" y="220" width="140" height="60" rx="8"/>
+              </g>
+              <g fill="#e8eef9" text-anchor="middle">
+                <text x="60" y="42">230 V mains</text><text x="60" y="58" fill="#93a3c2">earthed inlet</text>
+                <text x="205" y="42">24 V 5 A PSU</text><text x="205" y="58" fill="#93a3c2">enclosed</text>
+                <text x="350" y="42">3 A fuse +</text><text x="350" y="58" fill="#93a3c2">INA219 shunt</text>
+                <text x="465" y="42">BLDC driver</text><text x="465" y="58" fill="#93a3c2">→ motor</text>
+                <text x="205" y="145" font-weight="700">ESP32</text><text x="205" y="162" fill="#93a3c2">control + Wi-Fi/BLE</text>
+                <text x="350" y="142">MOSFET kill</text><text x="350" y="158" fill="#93a3c2">GPIO26</text>
+                <text x="60" y="142">5 V 3 A buck</text><text x="60" y="158" fill="#93a3c2">servos, LEDs</text>
+                <text x="90" y="245">6 vane servos</text><text x="90" y="262" fill="#93a3c2">GPIO 13 18 19 23 32 33</text>
+                <text x="270" y="245">I²C sensors</text><text x="270" y="262" fill="#93a3c2">SHT31 INA219 MPU6050</text>
+                <text x="440" y="245">NTC · LD2450 · LED</text><text x="440" y="262" fill="#93a3c2">GPIO 34 · 16/17 · 4</text>
+              </g>
+              <g stroke="#93a3c2" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+                <path d="M110 45 H148"/><path d="M260 45 H298"/><path d="M400 45 H418"/>
+                <path d="M205 70 V118"/><path d="M350 120 V72"/><path d="M260 150 H298"/>
+                <path d="M205 70 C140 90 80 90 60 118"/><path d="M60 170 V218"/><path d="M180 180 L110 218"/>
+                <path d="M220 180 L260 218"/><path d="M250 175 C330 190 400 200 430 218"/>
+              </g>
+              <text x="260" y="298" text-anchor="middle" fill="#5d6d8e">Thermal cut-off in series with motor supply · steel safety cable on the mount</text>
+            </svg>
+          </div>
+          <div class="card">
+            <h3>4 · Bring-up steps</h3>
+            <ol class="steps">
+              <li>Install Arduino IDE 2 (or PlatformIO) + ESP32 board package 2.0.x and the libraries listed in <code>firmware/README.md</code>.</li>
+              <li>Flash <code>firmware/aerohalo_esp32</code> to a bare ESP32 with <code>ALLOW_MISSING_SENSORS 1</code>: it runs with modelled sensors so you can test the app link first.</li>
+              <li>On first boot join the <b>AeroHalo-Setup</b> Wi-Fi hotspot from any phone, pick your Wi-Fi network and enter your Render server URL. The serial monitor prints the <b>Device ID</b> and <b>pairing key</b>.</li>
+              <li>In this app: connection button → <b>Cloud</b> → enter ID + key. Or <b>Bluetooth</b> with no network at all.</li>
+              <li>Add sensors one by one on the bench (I²C scan shown on serial), then the driver + motor <b>without the impeller</b>, then the balanced impeller.</li>
+              <li>Set <code>ALLOW_MISSING_SENSORS 0</code> for the real prototype so a missing sensor causes a safe stop.</li>
+              <li>Run the fault tests (block intake, add imbalance mass, heat the NTC, unplug a sensor) and record results in the Test bench tab.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- the shared 3D stage (moved between Story and Live room) -->
+  <div class="stage" id="stage">
+    <div class="stage-toolbar" id="stageToolbar"></div>
+    <div class="stage-status" id="stageStatus"></div>
+    <div class="stage-legend" id="stageLegend">
+      <div>Air speed <span class="muted" id="legendH">at 1.1 m</span></div>
+      <div class="legend-bar"></div>
+      <div class="legend-scale"><span>0</span><span>0.2</span><span>0.4</span><span>0.6</span><span>0.8+ m/s</span></div>
+    </div>
+    <div class="stage-hint" id="stageHint">Drag to orbit · scroll to zoom · drag people to move them</div>
+  </div>
+
+  <!-- connection dialog -->
+  <div class="modal-back" id="connModal">
+    <div class="modal">
+      <div class="row"><h2>Connect to AeroHalo</h2><span class="spacer"></span><button class="chip" id="connClose">✕</button></div>
+      <p class="muted">Everything in this app works the same whichever you choose. Start with the simulation; switch to your hardware when it is built.</p>
+      <div class="conn-options" id="connOptions">
+        <button class="conn-opt" data-kind="sim"><span class="ico">🧪</span><b>Simulation</b><small class="muted">Virtual fan in this browser. Break things safely.</small></button>
+        <button class="conn-opt" data-kind="cloud"><span class="ico">☁️</span><b>Cloud</b><small class="muted">Any device, any network, anywhere. Uses Device ID + key.</small></button>
+        <button class="conn-opt" data-kind="ble"><span class="ico">🔵</span><b>Bluetooth</b><small class="muted">Direct, no Wi-Fi needed. Chrome / Edge.</small></button>
+        <button class="conn-opt" data-kind="wifi"><span class="ico">📶</span><b>Local Wi-Fi</b><small class="muted">Same network, direct to the fan (http pages only).</small></button>
+      </div>
+      <div id="connForm" class="conn-form"></div>
+      <div id="connMsg" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn primary big" id="connGo">Connect</button></div>
+    </div>
+  </div>
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

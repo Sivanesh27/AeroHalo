@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# the local LLM is ~3 GB: never commit it (GitHub limit is 100 MB per file)
+llm/*.gguf
+*.gguf
+
+# firmware build output
+firmware/.pio/
+firmware/build/
+*.bin
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+analysis/out/

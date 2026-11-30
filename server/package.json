@@ -1,0 +1,19 @@
+{
+  "name": "aerohalo-server",
+  "version": "1.0.0",
+  "description": "AeroHalo cloud relay, demo device, AI assistant API and static web host",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "virtual-device": "node src/tools/virtual-device.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
