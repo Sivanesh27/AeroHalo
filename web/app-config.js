@@ -7,5 +7,5 @@
  * Users can also override it in the Connect dialog (saved in their browser).
  */
 window.AEROHALO_CONFIG = {
-  serverUrl: 'https://aerohalo-server.onrender.com',
+  serverUrl: 'https://aerohalo.onrender.com/',
 };
